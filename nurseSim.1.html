@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NurseSim: Virtual Patients</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, confident; a nursing student's tool built by nurses.
+   IDEA: the page behaves like a bedside patient monitor and a nursing chart.
+   PICTURE: a full-width bedside monitor with a live ECG trace and a talking patient.
+   COLOUR and TYPE: scrub teal fields, white, monitor black with trace green, one coral alarm accent; Sora + Inter, mono for vitals.
+   LAYOUT: teal hero with the monitor across the full width, then steps, the live case, scenarios, pricing, team. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b171b);--ink:light-dark(#10212b,#e6f0f2);--mute:light-dark(#4a5d66,#9fb3ba);
+--teal:#0e5a64;--tealtx:light-dark(#0e5a64,#6fd0da);--soft:light-dark(#eaf4f5,#12262b);--line:light-dark(#d3e3e6,#21393f);
+--coral:#e5484d;--mon:#061418;--trace:#3fe08f;--spo:#4cc9f0;--card:light-dark(#ffffff,#10221f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(34px,5.4vw,58px);font-weight:800}h2{font-size:clamp(28px,3.6vw,42px);font-weight:700}h3{font-size:19px}
+p{margin:0 0 1em;max-width:66ch}
+a{color:inherit}
+.band{padding:clamp(36px,5vw,80px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--teal) 94%,transparent);backdrop-filter:blur(8px);color:#fff}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:12px max(5vw,16px);flex-wrap:wrap}
+.logo{font:800 20px Sora,sans-serif;display:flex;align-items:center;gap:8px;text-decoration:none;margin-inline-end:auto}
+nav a.l{text-decoration:none;opacity:.85;font-size:15px}nav a.l:hover{opacity:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:var(--coral);color:#fff;font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;border:2px solid currentColor}
+.btn:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+.hero{background:var(--teal);color:#fff;padding-bottom:0}
+.hero p{color:#d6eef0;font-size:18px}
+.hero .top{max-width:760px;margin-bottom:36px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.monitor{background:var(--mon);border-radius:22px 22px 0 0;border:10px solid #1d2f33;border-bottom:0;padding:18px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:18px;box-shadow:0 -20px 60px rgba(0,0,0,.25)}
+.trace{position:relative;min-height:230px;border-radius:12px;background:linear-gradient(#0d2a2f 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,#0d2a2f 1px,transparent 1px) 0 0/24px 100%}
+.trace svg{position:absolute;inset:0;width:100%;height:100%}
+.ecg{fill:none;stroke:var(--trace);stroke-width:2.4;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 3.2s linear infinite;filter:drop-shadow(0 0 4px var(--trace))}
+.pleth{fill:none;stroke:var(--spo);stroke-width:2;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 3.2s linear infinite .4s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.vit{display:grid;gap:10px;font-family:'JetBrains Mono',monospace;color:#cfe}
+.vit div{border-left:3px solid var(--c,#3fe08f);padding:4px 10px}
+.vit small{display:block;font:500 12px Inter,sans-serif;color:#8fb2ad}
+.vit b{font-size:30px;color:var(--c,#3fe08f);line-height:1.1}
+.bubble{position:absolute;left:16px;bottom:16px;max-width:300px;background:#fff;color:#10212b;border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.bubble i{display:block;font-style:normal;color:#4a5d66;font-size:12px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:28px;position:relative}
+.step{background:var(--soft);border-radius:18px;padding:22px}
+.step .n{width:40px;height:40px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font:700 16px Sora;margin-bottom:12px}
+.step p{color:var(--mute);margin:0;font-size:15px}
+.pain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.pain ul{margin:0;padding-left:20px;color:var(--mute)}.pain li{margin-bottom:8px}
+/* ---- case ---- */
+#case{background:var(--soft)}
+.case{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-top:24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.pt{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.pt svg{width:64px;height:64px;flex:none}
+.pt small{color:var(--mute);display:block}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font-size:13px;padding:6px 12px;border-radius:999px;background:var(--soft);color:var(--mute)}
+.tab.on{background:var(--teal);color:#fff}.tab.done{color:var(--tealtx)}
+.chat{height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px;scroll-behavior:smooth}
+.msg{max-width:85%;padding:10px 14px;border-radius:16px;font-size:15px}
+.msg.n{align-self:flex-end;background:var(--teal);color:#fff;border-bottom-right-radius:4px}
+.msg.p{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.msg.s{align-self:center;background:transparent;color:var(--mute);font-size:13px;text-align:center}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.opt{min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer;text-align:left}
+.opt:hover{border-color:var(--tealtx)}.opt[disabled]{opacity:.45;cursor:default}
+.opt.wide{width:100%}
+.opt.good{border-color:#2f9e6b;background:color-mix(in srgb,#2f9e6b 12%,var(--card))}
+.opt.bad{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,var(--card))}
+.ask{display:flex;gap:8px;margin-top:12px}
+.ask input{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:16px Inter,sans-serif}
+.mini{background:var(--mon);border-radius:14px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;font-family:'JetBrains Mono',monospace;margin-bottom:14px}
+.mini div{color:var(--c,#3fe08f)}.mini small{display:block;font:500 11px Inter;color:#8fb2ad}.mini b{font-size:22px}
+.mini .q{color:#3b5a5c}
+.notes{list-style:none;margin:0;padding:0;font-size:14px}
+.notes li{padding:8px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px}
+.notes li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--tealtx);margin-top:7px}
+.notes li.r::before{background:var(--coral)}
+.notes .empty{color:var(--mute)}.notes .empty::before{display:none}
+.score{display:flex;gap:18px;align-items:center;margin:8px 0 14px}
+.ring{width:96px;height:96px;flex:none}
+.fb h3{margin-top:14px}.fb ul{margin:0;padding-left:20px;font-size:15px}.fb li{margin-bottom:6px}
+.demo-note{font-size:13px;color:var(--mute);margin-top:12px}
+/* ---- rest ---- */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:24px}
+.sc{border-radius:18px;padding:22px;border:1px solid var(--line)}
+.sc .tag{display:inline-block;font-size:13px;color:var(--tealtx);font-weight:600;margin-bottom:6px}
+.sc p{color:var(--mute);font-size:15px;margin:0}
+.price{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px;max-width:860px}
+.pc{border-radius:20px;padding:26px;background:var(--soft)}
+.pc.main{background:var(--teal);color:#fff}
+.pc .amt{font:800 44px Sora;white-space:nowrap}.pc .amt span{font:500 16px Inter}
+.pc ul{padding-left:20px;margin:12px 0 0}
+.team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:24px}
+.tm{border-top:3px solid var(--teal);padding-top:12px}.tm p{color:var(--mute);font-size:14px;margin:0}
+footer{background:var(--mon);color:#9fb3ba;font-size:14px}
+footer b{color:#fff}
+@media(max-width:900px){.pain,.case{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:minmax(0,1fr)}.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){nav a.l{display:none}.monitor{grid-template-columns:minmax(0,1fr);border-width:6px}.vit{grid-template-columns:repeat(2,minmax(0,1fr))}.vit b{font-size:24px}.steps,.price{grid-template-columns:minmax(0,1fr)}.bubble{max-width:230px;font-size:13px}.chat{height:260px}}
+@media(prefers-reduced-motion:reduce){.ecg,.pleth{animation:none;stroke-dashoffset:0}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#fff"/><path d="M3 14h5l2-5 3 10 3-8 2 3h5" fill="none" stroke="#e5484d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>NurseSim</a>
+  <a class="l" href="#how">How it works</a><a class="l" href="#case">Try a case</a><a class="l" href="#scenarios">Scenarios</a><a class="l" href="#pricing">Pricing</a>
+  <a class="btn" href="#case" style="min-height:40px;padding:0 16px;font-size:15px">Start the case</a>
+</div></nav>
+
+<header class="band hero" id="top"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Talk to the patient. Find the problem. Make the call.</h1>
+      <p>NurseSim is an AI-powered platform where nursing students interview virtual patients, assess them, choose nursing interventions and get personal feedback on every decision.</p>
+      <div class="cta"><a class="btn" href="#case">Try a live patient case</a><a class="btn ghost" href="#how">See how it works</a></div>
+    </div>
+  </div>
+  <div class="monitor" aria-label="Animated bedside monitor showing a virtual patient">
+    <div class="trace">
+      <svg viewBox="0 0 700 230" preserveAspectRatio="none" aria-hidden="true">
+        <path class="ecg" d="M0 90 H60 l10-8 10 8 H110 l6 12 10-70 10 88 8-30 H200 l12-12 14 12 H260 l10-8 10 8 H310 l6 12 10-70 10 88 8-30 H400 l12-12 14 12 H460 l10-8 10 8 H510 l6 12 10-70 10 88 8-30 H600 l12-12 14 12 H700"/>
+        <path class="pleth" d="M0 190 C30 190 40 150 60 150 S90 185 110 182 S140 175 160 190 C190 190 200 150 220 150 S250 185 270 182 S300 175 320 190 C350 190 360 150 380 150 S410 185 430 182 S460 175 480 190 C510 190 520 150 540 150 S570 185 590 182 S620 175 640 190 H700"/>
+      </svg>
+      <div class="bubble"><i>Mr. Yusuf, 67 · Bed 4</i>"Nurse, I suddenly can't catch my breath..."</div>
+    </div>
+    <div class="vit">
+      <div style="--c:#3fe08f"><small>Heart rate</small><b>118</b></div>
+      <div style="--c:#4cc9f0"><small>SpO₂ (room air)</small><b>88%</b></div>
+      <div style="--c:#ffd166"><small>Resp. rate</small><b>28</b></div>
+      <div style="--c:#f4f4f4"><small>Blood pressure</small><b>128/78</b></div>
+    </div>
+  </div>
+</div></header>
+
+<section class="band" id="how"><div class="wrap">
+  <div class="pain">
+    <div>
+      <h2>Clinical judgement needs practice. Placements are short.</h2>
+      <p>Simulation labs are booked by the hour and clinical placements rarely let a student lead a deteriorating patient from first question to escalation. NurseSim gives every student that chance, as often as they need, on any device.</p>
+    </div>
+    <ul>
+      <li>Practise the full nursing process: assess, diagnose, plan, act and evaluate.</li>
+      <li>Make mistakes safely: no real patient is ever at risk.</li>
+      <li>Every case and every feedback rule is reviewed by a qualified nurse educator before release.</li>
+    </ul>
+  </div>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Communicate</h3><p>Ask the virtual patient questions in your own words, as you would at the bedside.</p></div>
+    <div class="step"><div class="n">2</div><h3>Assess</h3><p>Take vital signs, examine the patient and collect findings in your nursing notes.</p></div>
+    <div class="step"><div class="n">3</div><h3>Decide</h3><p>Choose your priority intervention and escalate using SBAR.</p></div>
+    <div class="step"><div class="n">4</div><h3>Get feedback</h3><p>See your score, what you did well, what you missed and why it matters.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="case"><div class="wrap">
+  <h2>Try it: Bed 4 needs you</h2>
+  <p>A short demo of one NurseSim case. Interview the patient, assess him, then make your decisions.</p>
+  <div class="case">
+    <div class="panel">
+      <div class="pt">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#cfe8eb"/><circle cx="32" cy="26" r="12" fill="#c98b62"/><path d="M20 22c2-8 22-10 24 0-4-3-8-4-12-4s-8 1-12 4z" fill="#d9d9d9"/><path d="M12 60c2-12 10-18 20-18s18 6 20 18z" fill="#7fb7d6"/><circle cx="28" cy="27" r="1.4" fill="#2b1d14"/><circle cx="36" cy="27" r="1.4" fill="#2b1d14"/><path d="M29 33q3-2 6 0" stroke="#2b1d14" stroke-width="1.4" fill="none"/></svg>
+        <div><h3 style="margin:0">Mr. Yusuf Al-Hassan, 67</h3><small>Day 2 after right hip replacement · Surgical ward · Fictional patient</small></div>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div id="act"></div>
+    </div>
+    <div class="panel">
+      <h3>Monitor</h3>
+      <div class="mini" id="mini"></div>
+      <h3>Nursing notes</h3>
+      <ul class="notes" id="notes"><li class="empty">Findings you collect will appear here.</li></ul>
+    </div>
+  </div>
+  <p class="demo-note">Demo case with a scripted patient. The full platform uses AI conversation and educator-reviewed feedback. For education only; not clinical advice.</p>
+</div></section>
+
+<section class="band" id="scenarios"><div class="wrap">
+  <h2>Cases across the wards</h2>
+  <p>12 cases at launch, growing to 30 by Year 3.</p>
+  <div class="grid3">
+    <div class="sc"><span class="tag">Medical-surgical</span><h3>Post-operative deterioration</h3><p>Recognise early warning signs after surgery and escalate in time.</p></div>
+    <div class="sc"><span class="tag">Emergency</span><h3>Chest pain on arrival</h3><p>Triage, rapid assessment and first nursing actions under time pressure.</p></div>
+    <div class="sc"><span class="tag">Geriatrics</span><h3>Acute confusion in an older adult</h3><p>Tell delirium from dementia, assess causes and keep the patient safe.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="pricing" style="background:var(--soft)"><div class="wrap">
+  <h2>Simple pricing</h2>
+  <div class="price">
+    <div class="pc main"><h3>Student</h3><div class="amt">BHD 5 <span>/ month</span></div><ul><li>All published cases</li><li>Personal feedback and progress tracking</li><li>7-day free trial, cancel any time</li></ul></div>
+    <div class="pc"><h3>Institution</h3><div class="amt">BHD 800 <span>/ year</span></div><ul><li>Group accounts for a nursing cohort</li><li>Instructor dashboard</li><li>Demo session for faculty</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Built by nursing students, for nursing students</h2>
+  <div class="team">
+    <div class="tm"><h3>CEO</h3><p>Business direction and planning</p></div>
+    <div class="tm"><h3>Marketing</h3><p>Research, promotion and outreach</p></div>
+    <div class="tm"><h3>Product</h3><p>Platform and AI integration</p></div>
+    <div class="tm"><h3>Clinical content</h3><p>Cases and educator validation</p></div>
+    <div class="tm"><h3>Finance</h3><p>Budget and operations</p></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p><b>NurseSim</b> · Bahrain · A business plan project for NURS305 Entrepreneurship in Health Care, Department of Nursing, Arabian Gulf University.</p>
+  <p style="margin:0">All patients shown are fictional. NurseSim supplements supervised clinical training and does not replace it.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const Q=[
+ {id:'q1',k:1,t:"What's bothering you right now?",w:['bother','wrong','feel','problem','happen','matter','how are'],a:"I suddenly can't catch my breath. It started about twenty minutes ago, out of nowhere.",n:"Sudden shortness of breath, onset 20 minutes ago"},
+ {id:'q2',k:1,t:"Do you have any chest pain?",w:['chest','pain in','hurt'],a:"Yes, a sharp pain on the right side of my chest. It's worse when I breathe in.",n:"Sharp right-sided chest pain, worse on inspiration",r:1},
+ {id:'q3',k:1,t:"Have you been walking since surgery?",w:['walk','mobil','bed','move','up and'],a:"Not really. My hip hurt too much, so I've stayed in bed for two days.",n:"Immobile for 2 days after hip surgery"},
+ {id:'q4',k:1,t:"Any pain or swelling in your legs?",w:['leg','calf','swell','foot','feet'],a:"Now that you ask, my left calf feels sore and tight.",n:"Reports sore, tight left calf",r:1},
+ {id:'q5',k:0,t:"Are you allergic to anything?",w:['allerg'],a:"Penicillin. It gives me a rash.",n:"Allergy: penicillin (rash)"},
+ {id:'q6',k:0,t:"Did you enjoy your lunch?",w:['lunch','food','eat','hungry'],a:"I couldn't eat much, to be honest.",n:"Poor appetite at lunch"}
+];
+const A=[
+ {id:'v',k:1,t:"Take vital signs",a:"Vital signs recorded.",n:"HR 118, RR 28, SpO₂ 88% on room air, BP 128/78, Temp 37.6 °C",r:1},
+ {id:'l',k:1,t:"Inspect and measure both legs",a:"Left calf is swollen, warm and tender; 3 cm larger than the right.",n:"Left calf swollen, warm, tender (+3 cm vs right)",r:1},
+ {id:'c',k:1,t:"Auscultate the lungs",a:"Air entry equal, breath sounds clear on both sides.",n:"Lungs clear, equal air entry"},
+ {id:'o',k:0,t:"Check level of consciousness",a:"Alert and oriented, but visibly anxious.",n:"Alert, oriented, anxious"},
+ {id:'w',k:0,t:"Check the surgical wound",a:"Hip wound clean, dry and intact.",n:"Surgical wound clean and intact"}
+];
+const P=[
+ {t:"Sit him upright and give oxygen as prescribed or per protocol, aiming for SpO₂ 94–98%",ok:1,f:"Correct. Hypoxaemia is the immediate threat. Positioning and oxygen come first."},
+ {t:"Give his PRN pain relief and reassess in 30 minutes",ok:0,f:"Pain relief does not treat low oxygen, and waiting 30 minutes delays care for a deteriorating patient."},
+ {t:"Help him walk to ease the calf stiffness",ok:0,f:"Unsafe. With a possible clot in the calf, walking him now could make things worse. Keep him on bed rest until reviewed."},
+ {t:"Massage the left calf to relieve the pain",ok:0,f:"Unsafe. Never massage a calf that may contain a deep vein thrombosis."}
+];
+const E=[
+ {t:"Call the doctor now with SBAR: \"Mr. Yusuf, Bed 4, day 2 after hip replacement. Sudden breathlessness and right chest pain. HR 118, RR 28, SpO₂ 88% on air, left calf swollen. I'm concerned about a pulmonary embolism. Please review him now.\"",ok:1,f:"Clear, complete and urgent. The doctor has everything needed to act."},
+ {t:"Call the doctor: \"Bed 4 is a bit short of breath, can you come when you're free?\"",ok:0,f:"Too vague. No vital signs, no history, no urgency. The patient may wait."},
+ {t:"Document the findings and mention them at the next ward round",ok:0,f:"Too late. These signs need urgent medical review now."}
+];
+let st=0,asked=new Set(),done=new Set(),prio=null,esc=null,notes=[];
+const stages=['Interview','Assess','Decide','Feedback'];
+const esc_=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(cls,txt){const d=document.createElement('div');d.className='msg '+cls;d.textContent=txt;$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight}
+function note(n,r){notes.push({n,r});$('notes').innerHTML=notes.map(x=>`<li class="${x.r?'r':''}">${esc_(x.n)}</li>`).join('')}
+function tabs(){$('tabs').innerHTML=stages.map((s,i)=>`<span class="tab ${i===st?'on':i<st?'done':''}">${i+1}. ${s}</span>`).join('')}
+function mini(){const v=done.has('v');const m=[['Heart rate','118','#3fe08f'],['SpO₂','88%','#4cc9f0'],['Resp. rate','28','#ffd166'],['BP','128/78','#f4f4f4'],['Temp','37.6','#ff9f80']];
+ $('mini').innerHTML=m.map(([l,x,c])=>`<div style="--c:${c}" class="${v?'':'q'}"><small>${l}</small><b>${v?x:'--'}</b></div>`).join('')}
+function ask(q){if(asked.has(q.id))return;asked.add(q.id);say('n',q.t);setTimeout(()=>{say('p',q.a);note(q.n,q.r);render()},450)}
+function free(e){e.preventDefault();const i=$('free');const raw=i.value.trim();const v=raw.toLowerCase();if(!v)return;i.value='';
+ const q=Q.find(q=>q.w.some(w=>v.includes(w)));
+ if(q&&!asked.has(q.id)){asked.add(q.id);say('n',raw);setTimeout(()=>{say('p',q.a);note(q.n,q.r);render()},450)}
+ else{say('n',raw);setTimeout(()=>say('p',q?"I already told you that, nurse.":"Sorry, I don't follow. Could you ask me another way?"),450)}}
+function render(){tabs();mini();const a=$('act');
+ if(st===0){a.innerHTML=`<div class="opts">${Q.map(q=>`<button class="opt" data-q="${q.id}" ${asked.has(q.id)?'disabled':''}>${esc_(q.t)}</button>`).join('')}</div>
+  <form class="ask" id="askf"><input id="free" aria-label="Ask your own question" placeholder="Or type your own question..." autocomplete="off"><button class="btn" type="submit">Ask</button></form>
+  <div class="opts"><button class="btn ghost" id="next" style="color:var(--tealtx)" ${asked.size<2?'disabled':''}>Go to assessment →</button></div>`;
+  a.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>ask(Q.find(q=>q.id===b.dataset.q)));
+  $('askf').onsubmit=free;$('next').onclick=()=>{st=1;say('s','You move on to the physical assessment.');render()}}
+ else if(st===1){a.innerHTML=`<div class="opts">${A.map(x=>`<button class="opt" data-a="${x.id}" ${done.has(x.id)?'disabled':''}>${esc_(x.t)}</button>`).join('')}</div>
+  <div class="opts"><button class="btn ghost" id="next" style="color:var(--tealtx)" ${done.size<1?'disabled':''}>Make your decision →</button></div>`;
+  a.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const x=A.find(y=>y.id===b.dataset.a);done.add(x.id);say('s',x.a);note(x.n,x.r);render()});
+  $('next').onclick=()=>{st=2;say('s','Time to act. What is your first priority?');render()}}
+ else if(st===2){const list=prio===null?P:E;const pick=prio===null?'prio':'esc';
+  a.innerHTML=`<p style="margin:12px 0 0;font-weight:600">${prio===null?'Your first priority action:':'How do you escalate?'}</p><div class="opts">${list.map((x,i)=>`<button class="opt wide" data-i="${i}">${esc_(x.t)}</button>`).join('')}</div>`;
+  a.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;const x=list[i];
+   b.classList.add(x.ok?'good':'bad');a.querySelectorAll('[data-i]').forEach(o=>o.disabled=true);say('s',x.f);
+   setTimeout(()=>{if(pick==='prio'){prio=i}else{esc=i;st=3}render()},1300)})}
+ else feedback()}
+function feedback(){const keyQ=Q.filter(q=>q.k).length,keyA=A.filter(x=>x.k).length;
+ const gotQ=Q.filter(q=>q.k&&asked.has(q.id)).length,gotA=A.filter(x=>x.k&&done.has(x.id)).length;
+ const s=Math.round(gotQ/keyQ*30+gotA/keyA*30+(P[prio].ok?25:0)+(E[esc].ok?15:0));
+ const good=[],miss=[];
+ Q.filter(q=>q.k).forEach(q=>(asked.has(q.id)?good:miss).push((asked.has(q.id)?'Asked: ':'Missed question: ')+q.t));
+ A.filter(x=>x.k).forEach(x=>(done.has(x.id)?good:miss).push((done.has(x.id)?'Did: ':'Missed assessment: ')+x.t));
+ if(asked.has('q5'))good.push('Checked allergies before any medication: good safety habit.');
+ if(P[prio].ok)good.push('Chose the right first priority: oxygenation.');else miss.push('Priority: '+P[prio].f);
+ if(E[esc].ok)good.push('Escalated urgently with a complete SBAR.');else miss.push('Escalation: '+E[esc].f);
+ const C=2*Math.PI*40,col=s>=80?'#2f9e6b':s>=55?'#e0a100':'#e5484d';
+ $('act').innerHTML=`<div class="fb"><div class="score"><svg class="ring" viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="48" cy="48" r="40" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*s/100} ${C}" transform="rotate(-90 48 48)"/><text x="48" y="55" text-anchor="middle" font-family="Sora" font-weight="800" font-size="22" fill="currentColor">${s}</text></svg>
+ <div><h3 style="margin:0">Your score: ${s}/100</h3><small style="color:var(--mute)">${s>=80?'Safe, well-reasoned care.':s>=55?'Good start; some key steps missed.':'Review this case and try again.'}</small></div></div>
+ <h3>What you did well</h3><ul>${good.map(x=>`<li>${esc_(x)}</li>`).join('')||'<li>Keep practising: every attempt builds judgement.</li>'}</ul>
+ ${miss.length?`<h3>To improve</h3><ul>${miss.map(x=>`<li>${esc_(x)}</li>`).join('')}</ul>`:''}
+ <h3>Clinical reasoning</h3><p style="font-size:15px">Sudden breathlessness, pleuritic chest pain, tachycardia, low oxygen saturation, two days of immobility after hip surgery and a swollen calf together suggest a possible pulmonary embolism. The nurse's role is to recognise the deterioration, support oxygenation, keep the patient safe and escalate urgently. Diagnosis and treatment orders come from the medical team.</p>
+ <button class="btn" id="again">Try the case again</button></div>`;
+ $('again').onclick=()=>{st=0;asked=new Set();done=new Set();prio=esc=null;notes=[];$('chat').innerHTML='';$('notes').innerHTML='<li class="empty">Findings you collect will appear here.</li>';start()}}
+function start(){say('s','Bed 4 rings the call bell. You enter the room.');setTimeout(()=>{say('p',"Nurse... please, something's wrong. I can't breathe properly.");render()},400);render()}
+start();
+}
+</script>
+</body>
+</html>
